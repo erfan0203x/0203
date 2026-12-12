@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a1230">
+<title>مار آنلاین</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a1230'/%3E%3Cpath d='M16 50C16 36 40 40 40 28S24 20 26 14' fill='none' stroke='%232fd6c0' stroke-width='9' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='13' r='7' fill='%23f5b83d'/%3E%3C/svg%3E">
+<style>
+:root{
+  --lapis-950:#070d24; --lapis-900:#0a1230; --lapis-800:#0f1a40; --lapis-700:#16255a;
+  --line:rgba(160,185,255,.14);
+  --turq:#2fd6c0; --saffron:#f5b83d; --pom:#e4455e;
+  --ivory:#f3efe3; --muted:#93a0c6;
+  --font:"Vazirmatn","Vazir","IRANSans",Tahoma,"Segoe UI","Noto Sans Arabic","Noto Naskh Arabic",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  margin:0;height:100%;overflow:hidden;color:var(--ivory);font-family:var(--font);
+  background:radial-gradient(120% 90% at 50% 0%,#15245a 0%,var(--lapis-900) 58%,var(--lapis-950) 100%);
+  overscroll-behavior:none;touch-action:none;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+}
+input{-webkit-user-select:text;user-select:text}
+button{font-family:inherit}
+.hidden{display:none !important}
+:focus-visible{outline:2px solid var(--turq);outline-offset:2px}
+
+/* ───────── چیدمان اصلی ───────── */
+#app{
+  position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#top{flex:0 0 auto;display:flex;flex-direction:column;gap:8px;padding:10px 12px 4px}
+#stats{display:flex;gap:8px}
+.chip{
+  flex:1;min-width:0;text-align:center;padding:6px 8px 7px;border-radius:14px;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);
+}
+.chip small{display:block;font-size:11px;color:var(--muted);line-height:1.5}
+.chip b{display:block;font-size:20px;line-height:1.25;font-weight:800;font-variant-numeric:tabular-nums}
+#vScore{color:var(--saffron)}
+#lb{list-style:none;margin:0;padding:0;display:flex;gap:6px;min-height:30px;overflow:hidden}
+#lb li{
+  display:flex;align-items:center;gap:6px;min-width:0;padding:4px 10px;border-radius:999px;font-size:12px;white-space:nowrap;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);
+}
+#lb li.me{background:rgba(47,214,192,.14);border-color:rgba(47,214,192,.55)}
+#lb li:nth-child(n+4){display:none}
+#lb .rk{color:var(--muted);font-variant-numeric:tabular-nums}
+#lb .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto}
+#lb .nm{overflow:hidden;text-overflow:ellipsis;max-width:92px}
+#lb .sc{font-weight:700;font-variant-numeric:tabular-nums;color:var(--saffron)}
+#meta{display:flex;align-items:center;gap:12px;font-size:11px;color:var(--muted)}
+#meta .sp{flex:1}
+#btnMute{
+  width:30px;height:26px;border-radius:9px;border:1px solid var(--line);background:rgba(255,255,255,.045);
+  color:var(--ivory);font-size:13px;line-height:1;cursor:pointer;padding:0;
+}
+
+#stage{flex:1 1 auto;position:relative;min-width:0;min-height:0}
+#game{position:absolute;top:0;bottom:0;left:0;right:0;margin:auto;display:block;border-radius:10px;box-shadow:0 14px 50px rgba(0,0,0,.45),0 0 0 1px var(--line)}
+#feed{
+  position:absolute;left:0;right:0;bottom:8px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  pointer-events:none;padding:0 8px;
+}
+#feed div{
+  font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(7,13,36,.78);border:1px solid var(--line);
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:fadeout .4s ease 4.2s forwards;
+}
+@keyframes fadeout{to{opacity:0}}
+
+/* افقی (دسکتاپ و گوشی به‌صورت لند‌اسکیپ): پنل کنار زمین */
+@media (min-aspect-ratio:1/1){
+  #app{flex-direction:row}
+  #top{width:250px;padding:16px 14px;gap:12px;overflow:hidden}
+  #stats{gap:6px}
+  .chip{padding:6px 4px 7px}
+  .chip b{font-size:19px}
+  #lb{flex-direction:column;gap:5px}
+  #lb li{border-radius:12px;padding:5px 10px}
+  #lb li:nth-child(n+4){display:flex}
+  #lb .nm{flex:1;max-width:none}
+  #meta{margin-top:auto}
+}
+@media (min-aspect-ratio:1/1) and (max-height:520px){
+  #top{padding:10px;gap:8px;width:220px}
+  #lb li{padding:3px 8px}
+  #lb li:nth-child(n+7){display:none}
+}
+
+/* ───────── منو / پایان بازی ───────── */
+.overlay{
+  position:fixed;top:0;left:0;right:0;bottom:0;z-index:10;display:flex;overflow-y:auto;padding:16px;
+  background:rgba(5,9,26,.66);-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);touch-action:pan-y;
+}
+.card{
+  margin:auto;width:min(410px,100%);padding:22px 20px 18px;text-align:center;border-radius:24px;
+  background:linear-gradient(180deg,rgba(24,40,96,.97),rgba(11,19,50,.98));
+  border:1px solid var(--line);box-shadow:0 24px 70px rgba(0,0,0,.55);
+}
+.logo{width:68px;height:68px;margin:0 auto 6px;display:block}
+h1{margin:0;font-size:30px;line-height:1.3;font-weight:800;letter-spacing:0}
+.sub{margin:6px 0 16px;font-size:14px;line-height:1.8;color:var(--muted)}
+#ovStats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 16px}
+#ovStats div{padding:8px 2px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+#ovStats small{display:block;font-size:11px;color:var(--muted)}
+#ovStats b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+#ovStats div:first-child b{color:var(--saffron)}
+label,.lbl{display:block;text-align:right;font-size:13px;color:var(--muted);margin:0 2px 6px}
+#name{
+  width:100%;height:46px;padding:0 14px;border-radius:14px;font-size:16px;color:var(--ivory);font-family:inherit;
+  background:rgba(255,255,255,.06);border:1px solid var(--line);margin-bottom:14px;text-align:right;
+}
+#name::placeholder{color:rgba(147,160,198,.6)}
+#name:focus{outline:none;border-color:var(--turq);box-shadow:0 0 0 3px rgba(47,214,192,.2)}
+#colors{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-bottom:18px}
+.sw{
+  width:30px;height:30px;border-radius:50%;border:2px solid transparent;padding:0;cursor:pointer;
+  box-shadow:inset 0 -4px 6px rgba(0,0,0,.25),inset 0 3px 4px rgba(255,255,255,.35);
+}
+.sw[aria-checked="true"]{border-color:var(--ivory);box-shadow:0 0 0 3px rgba(243,239,227,.22),inset 0 -4px 6px rgba(0,0,0,.25),inset 0 3px 4px rgba(255,255,255,.35);transform:scale(1.1)}
+#btnPlay{
+  width:100%;height:52px;border:0;border-radius:16px;cursor:pointer;font-size:18px;font-weight:800;color:#06241f;
+  background:linear-gradient(180deg,#46e6d1,#22b9a4);box-shadow:0 8px 24px rgba(47,214,192,.28);
+}
+#btnPlay:active{transform:translateY(1px) scale(.99)}
+#btnPlay:disabled{opacity:.45;cursor:default;box-shadow:none}
+#status{margin-top:12px;min-height:20px;font-size:13px;color:var(--muted);line-height:1.7}
+#status.err{color:#ff9aa8}
+.help{list-style:none;margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--line);text-align:right;font-size:12.5px;line-height:1.95;color:var(--muted)}
+.help b{color:var(--ivory);font-weight:700}
+@media (max-height:560px){
+  .card{padding:14px 16px}
+  .logo{display:none}
+  .help{display:none}
+  #colors{margin-bottom:12px}
+  .sub{margin:4px 0 10px}
+}
+@media (prefers-reduced-motion:reduce){#feed div{animation-duration:.01s}}
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="top">
+    <div id="stats">
+      <div class="chip"><small>امتیاز</small><b id="vScore">۰</b></div>
+      <div class="chip"><small>طول</small><b id="vLen">۰</b></div>
+      <div class="chip"><small>رتبه</small><b id="vRank">–</b></div>
+    </div>
+    <ol id="lb" aria-label="جدول امتیازات"></ol>
+    <div id="meta">
+      <span id="vOnline">آنلاین: ۰</span>
+      <span id="vPing">پینگ: –</span>
+      <span class="sp"></span>
+      <button id="btnMute" type="button" title="صدا (M)" aria-label="صدا">🔊</button>
+    </div>
+  </div>
+  <div id="stage">
+    <canvas id="game"></canvas>
+    <div id="feed"></div>
+  </div>
+</div>
+
+<div id="overlay" class="overlay">
+  <div class="card">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#0f1a40"/>
+      <path d="M17 51C17 37 42 41 42 29S25 21 27 14" fill="none" stroke="#0c7f72" stroke-width="11" stroke-linecap="round"/>
+      <path d="M17 51C17 37 42 41 42 29S25 21 27 14" fill="none" stroke="#2fd6c0" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="27" cy="13" r="8" fill="#f5b83d"/>
+      <circle cx="24.5" cy="11.5" r="1.8" fill="#0a1230"/><circle cx="30" cy="11.5" r="1.8" fill="#0a1230"/>
+    </svg>
+    <h1 id="ovTitle">مار آنلاین</h1>
+    <p class="sub" id="ovSub">غذا بخور، بزرگ شو و حریف‌ها را از میدان به در کن.</p>
+    <div id="ovStats" class="hidden">
+      <div><small>امتیاز</small><b id="sScore">۰</b></div>
+      <div><small>طول</small><b id="sLen">۰</b></div>
+      <div><small>حذف</small><b id="sKills">۰</b></div>
+      <div><small>رکورد</small><b id="sBest">۰</b></div>
+    </div>
+    <label for="name">نام شما</label>
+    <input id="name" type="text" maxlength="14" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثلاً: آرش">
+    <div class="lbl" id="colorLbl">رنگ مار</div>
+    <div id="colors" role="radiogroup" aria-labelledby="colorLbl"></div>
+    <button id="btnPlay" type="button" disabled>شروع بازی</button>
+    <div id="status">در حال اتصال به سرور…</div>
+    <ul class="help">
+      <li><b>کیبورد:</b> کلیدهای جهت‌دار یا W A S D</li>
+      <li><b>گوشی:</b> انگشتت را روی صفحه به هر سو بکش</li>
+      <li>خوردن به دیوار یا بدنهٔ هر ماری، یعنی باخت. بدنِ مارِ حذف‌شده به غذا تبدیل می‌شود.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ═════════════ ثابت‌ها و ابزارها ═════════════ */
+const TAU = Math.PI * 2;
+const FONT = '"Vazirmatn","Vazir","IRANSans",Tahoma,"Segoe UI","Noto Sans Arabic",system-ui,sans-serif';
+const PALETTE = ['#2fd6c0','#f5b83d','#f0627d','#a6e05b','#a58bff','#5db7ff','#ff8a3d','#e26ad9','#5ee6a8','#f2e35a','#ff7a6b','#b6d6ff'];
+const FOODS = ['#f5b83d','#e4455e','#2fd6c0','#a6e05b','#ff8a3d'];
+const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const FA = '۰۱۲۳۴۵۶۷۸۹';
+const fa = (n) => String(n).replace(/\d/g, (d) => FA[+d]);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } },
+};
+const iso = (s) => '\u2068' + s + '\u2069'; // جداسازی جهت متن نام‌ها (فارسی/انگلیسی)
+
+function hex2rgb(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mix(a, b, t) {
+  const A = hex2rgb(a), B = hex2rgb(b);
+  return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')';
+}
+const SHADES = PALETTE.map((c) => ({ base: c, dark: mix(c, '#050a1c', 0.52), light: mix(c, '#ffffff', 0.5) }));
+
+const els = {
+  stage: $('stage'), canvas: $('game'), feed: $('feed'),
+  score: $('vScore'), len: $('vLen'), rank: $('vRank'), lb: $('lb'), online: $('vOnline'), ping: $('vPing'), mute: $('btnMute'),
+  overlay: $('overlay'), title: $('ovTitle'), sub: $('ovSub'), stats: $('ovStats'),
+  name: $('name'), colors: $('colors'), play: $('btnPlay'), status: $('status'),
+  sScore: $('sScore'), sLen: $('sLen'), sKills: $('sKills'), sBest: $('sBest'),
+};
+const ctx = els.canvas.getContext('2d', { alpha: false });
+
+/* ═════════════ وضعیت بازی ═════════════ */
+const G = {
+  id: 0, W: 40, H: 40, tickMs: 120,
+  open: false, ready: false,
+  roster: new Map(),   // id → {name,color,bot}
+  snakes: new Map(),   // id → نمای مار (برای انیمیشن)
+  food: [], foodSet: new Set(),
+  phase: 'menu',       // menu | playing | dead
+  online: 0, ping: 0, myLen: 0, deadAt: 0,
+  best: parseInt(store.get('snake.best'), 10) || 0,
+  colorIdx: -1,
+  last: null,
+};
+const L = { cs: 10, dpr: 1, cw: 400, ch: 400, pw: 400, ph: 400, bg: null };
+const parts = [];   // ذرات
+const pops = [];    // حلقهٔ خوردن غذا
+
+/* ═════════════ صدا ═════════════ */
+let actx = null;
+let muted = store.get('snake.mute') === '1';
+function audioInit() {
+  try {
+    if (!actx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) actx = new AC();
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+  } catch (e) { /* ignore */ }
+}
+function tone(f0, f1, dur, type, vol, delay) {
+  if (!actx || muted) return;
+  try {
+    const t = actx.currentTime + (delay || 0);
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(vol || 0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  } catch (e) { /* ignore */ }
+}
+const sfx = {
+  eat() { tone(620, 980, 0.09, 'triangle', 0.07); },
+  die() { tone(340, 70, 0.5, 'sawtooth', 0.06); },
+  start() { tone(440, 440, 0.07, 'square', 0.035); tone(660, 660, 0.1, 'square', 0.035, 0.08); },
+};
+function renderMute() { els.mute.textContent = muted ? '🔇' : '🔊'; }
+function toggleMute() { muted = !muted; store.set('snake.mute', muted ? '1' : '0'); renderMute(); if (!muted) { audioInit(); sfx.eat(); } }
+
+/* ═════════════ شبکه ═════════════ */
+let ws = null, retry = 0, reconnectTimer = 0, pingTimer = 0, deadTimer = 0;
+
+function send(o) {
+  if (ws && ws.readyState === 1) { try { ws.send(JSON.stringify(o)); } catch (e) { /* ignore */ } }
+}
+
+function connect() {
+  clearTimeout(reconnectTimer);
+  if (location.protocol === 'file:') {
+    setStatus('این صفحه باید از آدرس سرور باز شود (مثلاً http://IP-سرور:3000)، نه مستقیم از روی فایل.', true);
+    return;
+  }
+  setStatus('در حال اتصال به سرور…');
+  let sock;
+  try {
+    sock = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  } catch (e) { scheduleReconnect(); return; }
+  ws = sock;
+  sock.onopen = () => {
+    if (ws !== sock) return;
+    retry = 0; G.open = true;
+    clearInterval(pingTimer);
+    pingTimer = setInterval(() => send({ t: 'p', c: performance.now() }), 2000);
+  };
+  sock.onmessage = (ev) => { if (ws === sock) onMessage(ev.data); };
+  sock.onclose = () => { if (ws === sock) onDisconnect(); };
+  sock.onerror = () => { /* close رویداد بعدی را مدیریت می‌کند */ };
+}
+
+function scheduleReconnect() {
+  retry++;
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(connect, Math.min(5000, 700 * retry));
+}
+
+function onDisconnect() {
+  ws = null;
+  clearInterval(pingTimer);
+  clearTimeout(deadTimer);
+  G.open = false; G.ready = false; G.id = 0; G.online = 0; G.myLen = 0; G.ping = 0;
+  G.snakes.clear(); G.food = []; G.foodSet = new Set(); G.roster.clear();
+  parts.length = 0; pops.length = 0;
+  showOverlay('menu');
+  setStatus('اتصال قطع شد؛ در حال تلاش دوباره…', true);
+  scheduleReconnect();
+}
+
+function onMessage(raw) {
+  let m;
+  try { m = JSON.parse(raw); } catch (e) { return; }
+  if (!m || typeof m !== 'object') return;
+  const now = performance.now();
+  switch (m.t) {
+    case 'w': onWelcome(m); break;
+    case 'r': onRoster(m); break;
+    case 's': onState(m, now); break;
+    case 'd': onDied(m); break;
+    case 'f': onFeed(m); break;
+    case 'q': { const rtt = now - m.c; if (rtt >= 0 && rtt < 20000) G.ping = G.ping ? G.ping * 0.6 + rtt * 0.4 : rtt; break; }
+    case 'x': onNote(m); break;
+    default: break;
+  }
+}
+
+function onWelcome(m) {
+  G.id = m.id; G.W = m.w | 0 || 40; G.H = m.h | 0 || 40; G.tickMs = clamp(+m.tick || 120, 30, 1000);
+  G.food = m.food || []; G.foodSet = new Set(G.food);
+  setRoster(m.r); G.online = m.o | 0;
+  G.snakes.clear();
+  G.ready = true;
+  layout();
+  if (G.phase === 'menu') showOverlay('menu');
+  refreshStatus();
+}
+
+function setRoster(list) {
+  G.roster.clear();
+  (list || []).forEach((r) => G.roster.set(r[0], { name: String(r[1]), color: r[2] | 0, bot: !!r[3] }));
+}
+function onRoster(m) { setRoster(m.l); G.online = m.o | 0; if (!els.overlay.classList.contains('hidden')) refreshStatus(); }
+
+function onNote(m) {
+  if (m.m === 'full' || m.m === 'nospace') {
+    G.phase = 'menu';
+    showOverlay('menu');
+    setStatus(m.m === 'full' ? 'ظرفیت زمین پر است؛ چند لحظهٔ دیگر دوباره امتحان کن.' : 'جای خالی برای شروع پیدا نشد؛ دوباره بزن.', true);
+  }
+}
+
+/* ── مارها: رمزگشایی و انیمیشن ── */
+function decodeBody(pts) {
+  const out = [];
+  if (!pts || !pts.length) return out;
+  const W = G.W, H = G.H;
+  let x = pts[0] % W, y = (pts[0] / W) | 0;
+  out.push(x, y);
+  for (let j = 1; j < pts.length; j++) {
+    const tx = pts[j] % W, ty = (pts[j] / W) | 0;
+    const sx = Math.sign(tx - x), sy = Math.sign(ty - y);
+    let guard = W + H;
+    while ((x !== tx || y !== ty) && guard-- > 0) {
+      if (x !== tx) x += sx; else y += sy;
+      out.push(x, y);
+    }
+  }
+  return out;
+}
+
+function updateVis(v, now) {
+  const a = clamp((now - v.t0) / G.tickMs, 0, 1);
+  const f = v.from, t = v.target, o = v.vis;
+  for (let i = 0; i < t.length; i++) o[i] = f[i] + (t[i] - f[i]) * a;
+}
+
+function applySnake(e, now) {
+  const cells = decodeBody(e.b);
+  if (cells.length < 2) return;
+  let v = G.snakes.get(e.i);
+  if (!v) {
+    v = { id: e.i, score: e.s | 0, target: cells, from: cells.slice(), vis: cells.slice(), t0: now, born: now, dx: 1, dy: 0 };
+    G.snakes.set(e.i, v);
+  } else {
+    updateVis(v, now);
+    const ov = v.vis, on = ov.length, n = cells.length;
+    const jump = Math.abs(ov[0] - cells[0]) + Math.abs(ov[1] - cells[1]);
+    let from;
+    if (jump > 3) {
+      from = cells.slice();
+    } else {
+      from = new Array(n);
+      for (let i = 0; i < n; i += 2) {
+        const j = i < on ? i : on - 2;   // پاره‌های جدید از انتهای دمِ قبلی بیرون می‌آیند
+        from[i] = ov[j]; from[i + 1] = ov[j + 1];
+      }
+    }
+    v.from = from; v.target = cells; v.vis = from.slice(); v.t0 = now; v.score = e.s | 0;
+  }
+  if (cells.length >= 4) {
+    const dx = cells[0] - cells[2], dy = cells[1] - cells[3];
+    if (dx || dy) { v.dx = dx; v.dy = dy; }
+  }
+}
+
+function onState(m, now) {
+  const list = m.p || [];
+  const seen = new Set();
+  for (let k = 0; k < list.length; k++) { seen.add(list[k].i); applySnake(list[k], now); }
+  G.snakes.forEach((v, id) => {
+    if (!seen.has(id)) { burstSnake(v); G.snakes.delete(id); }
+  });
+  if (m.f) setFood(m.f);
+  const me = G.snakes.get(G.id);
+  if (me) {
+    const len = me.target.length >> 1;
+    if (G.myLen && len > G.myLen) sfx.eat();
+    G.myLen = len;
+  } else {
+    G.myLen = 0;
+  }
+}
+
+function setFood(list) {
+  const next = new Set(list);
+  if (!REDUCE) {
+    G.foodSet.forEach((c) => {
+      if (!next.has(c)) pops.push({ x: (c % G.W) + 0.5, y: ((c / G.W) | 0) + 0.5, t: 0, col: FOODS[c % FOODS.length] });
+    });
+    if (pops.length > 60) pops.splice(0, pops.length - 60);
+  }
+  G.food = list; G.foodSet = next;
+}
+
+/* ── افکت‌ها ── */
+function burstSnake(v) {
+  if (REDUCE) return;
+  const col = shadeOf(v.id).base, p = v.vis;
+  for (let i = 0; i < p.length; i += 4) {
+    for (let k = 0; k < 2; k++) {
+      const a = Math.random() * TAU, s = 1.5 + Math.random() * 4;
+      parts.push({ x: p[i] + 0.5, y: p[i + 1] + 0.5, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0, max: 0.45 + Math.random() * 0.5, col, size: 0.1 + Math.random() * 0.16 });
+    }
+  }
+  if (parts.length > 500) parts.splice(0, parts.length - 500);
+}
+
+/* ── رویدادها: مرگ و خبر ── */
+function onDied(m) {
+  if (G.phase !== 'playing') return;
+  G.phase = 'dead';
+  G.deadAt = performance.now();
+  G.last = { score: m.s | 0, len: m.l | 0, kills: m.k | 0, reason: m.r, by: m.by };
+  if (G.last.score > G.best) { G.best = G.last.score; store.set('snake.best', String(G.best)); }
+  sfx.die();
+  if (!muted && navigator.vibrate) { try { navigator.vibrate(90); } catch (e) { /* ignore */ } }
+  clearTimeout(deadTimer);
+  deadTimer = setTimeout(() => { if (G.phase === 'dead') showOverlay('dead'); }, 750);
+}
+
+function reasonText(r, by) {
+  switch (r) {
+    case 'wall': return 'به دیوار خوردی!';
+    case 'self': return 'به بدنِ خودت زدی!';
+    case 'snake': return by ? 'به بدنِ ' + iso(by) + ' خوردی!' : 'به بدنِ مار دیگری خوردی!';
+    case 'head': return by ? 'سر به سر با ' + iso(by) + ' برخورد کردی!' : 'برخورد سر به سر!';
+    case 'reset': return 'بازی به‌خاطر خطای سرور از نو شروع شد.';
+    default: return 'باختی!';
+  }
+}
+
+function onFeed(m) {
+  let t;
+  const b = iso(String(m.b)), a = m.a ? iso(String(m.a)) : '';
+  switch (m.r) {
+    case 'wall': t = b + ' به دیوار خورد'; break;
+    case 'self': t = b + ' به خودش زد'; break;
+    case 'snake': t = a ? b + ' توسط ' + a + ' حذف شد' : b + ' حذف شد'; break;
+    case 'head': t = a ? b + ' و ' + a + ' سر به سر خوردند' : b + ' سر به سر خورد'; break;
+    default: return;
+  }
+  const d = document.createElement('div');
+  d.textContent = t;
+  els.feed.appendChild(d);
+  while (els.feed.children.length > 3) els.feed.removeChild(els.feed.firstChild);
+  setTimeout(() => { if (d.parentNode) d.parentNode.removeChild(d); }, 4700);
+}
+
+/* ═════════════ ورودی ═════════════ */
+const KEYS = { ArrowUp: 0, ArrowRight: 1, ArrowDown: 2, ArrowLeft: 3, KeyW: 0, KeyD: 1, KeyS: 2, KeyA: 3 };
+
+function sendDir(d) { if (G.phase === 'playing') send({ t: 'm', d }); }
+
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const typing = document.activeElement === els.name;
+  if (e.code === 'KeyM' && !typing) { toggleMute(); return; }
+  if (G.phase === 'playing') {
+    const d = KEYS[e.code];
+    if (d !== undefined) { e.preventDefault(); if (!e.repeat) sendDir(d); }
+    return;
+  }
+  if ((e.code === 'Enter' || (e.code === 'Space' && !typing)) && !els.overlay.classList.contains('hidden')) {
+    e.preventDefault();
+    play();
+  }
+});
+
+let swipe = null;
+const appEl = $('app');
+appEl.addEventListener('pointerdown', (e) => {
+  if (e.pointerType === 'mouse' || G.phase !== 'playing') return;
+  swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+appEl.addEventListener('pointermove', (e) => {
+  if (!swipe || e.pointerId !== swipe.id || G.phase !== 'playing') return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+  sendDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+  swipe.x = e.clientX; swipe.y = e.clientY;   // سوایپ پیوسته: مبدأ جدید
+});
+const endSwipe = (e) => { if (swipe && e.pointerId === swipe.id) swipe = null; };
+appEl.addEventListener('pointerup', endSwipe);
+appEl.addEventListener('pointercancel', endSwipe);
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => { if (G.phase === 'playing') e.preventDefault(); });
+
+/* ═════════════ منو و پایان بازی ═════════════ */
+function setStatus(t, err) { els.status.textContent = t; els.status.classList.toggle('err', !!err); }
+
+function refreshStatus() {
+  els.play.disabled = !G.ready;
+  if (!G.ready) return;
+  const n = Math.max(1, G.online);
+  setStatus(fa(n) + (n === 1 ? ' نفر آنلاین است' : ' نفر آنلاین هستند'));
+}
+
+function showOverlay(mode) {
+  G.phase = mode === 'dead' ? 'dead' : (G.phase === 'playing' ? 'menu' : G.phase);
+  if (mode === 'menu') G.phase = 'menu';
+  els.overlay.classList.remove('hidden');
+  const dead = mode === 'dead';
+  els.stats.classList.toggle('hidden', !dead);
+  if (dead && G.last) {
+    els.title.textContent = 'باختی';
+    els.sub.textContent = reasonText(G.last.reason, G.last.by);
+    els.sScore.textContent = fa(G.last.score);
+    els.sLen.textContent = fa(G.last.len);
+    els.sKills.textContent = fa(G.last.kills);
+    els.sBest.textContent = fa(G.best);
+    els.play.textContent = 'بازی دوباره';
+  } else {
+    els.title.textContent = 'مار آنلاین';
+    els.sub.textContent = 'غذا بخور، بزرگ شو و حریف‌ها را از میدان به در کن.';
+    els.play.textContent = 'شروع بازی';
+  }
+  els.play.disabled = !G.ready;
+  if (G.ready) refreshStatus();
+}
+
+function play() {
+  if (!G.ready || G.phase === 'playing') return;
+  if (G.phase === 'dead' && performance.now() - G.deadAt < 800) return;   // جلوگیری از شروع ناخواسته با کلیدهای پرسرعت
+  const name = els.name.value.replace(/\s+/g, ' ').trim().slice(0, 14);
+  store.set('snake.name', name);
+  store.set('snake.color', String(G.colorIdx));
+  audioInit();
+  sfx.start();
+  clearTimeout(deadTimer);
+  G.phase = 'playing';
+  G.myLen = 0;
+  els.name.blur();
+  els.overlay.classList.add('hidden');
+  send({ t: 'j', name, color: G.colorIdx });
+}
+
+function buildSwatches() {
+  els.colors.textContent = '';
+  PALETTE.forEach((c, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sw'; b.style.background = c;
+    b.setAttribute('role', 'radio'); b.setAttribute('aria-label', 'رنگ ' + fa(i + 1));
+    b.addEventListener('click', () => selectColor(i));
+    els.colors.appendChild(b);
+  });
+  selectColor(G.colorIdx);
+}
+function selectColor(i) {
+  G.colorIdx = i;
+  Array.prototype.forEach.call(els.colors.children, (b, k) => b.setAttribute('aria-checked', k === i ? 'true' : 'false'));
+}
+
+els.play.addEventListener('click', play);
+els.mute.addEventListener('click', toggleMute);
+els.name.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); play(); } });
+
+/* ═════════════ اندازه و پس‌زمینه ═════════════ */
+function layout() {
+  const r = els.stage.getBoundingClientRect();
+  if (r.width < 20 || r.height < 20) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const cs = Math.max(4, Math.floor(Math.min((r.width - 4) / G.W, (r.height - 4) / G.H) * dpr) / dpr);
+  const cw = cs * G.W, ch = cs * G.H;
+  const pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
+  if (L.cs === cs && L.dpr === dpr && L.pw === pw && L.ph === ph && L.bg && L.gw === G.W && L.gh === G.H) return;
+  L.cs = cs; L.dpr = dpr; L.cw = cw; L.ch = ch; L.pw = pw; L.ph = ph; L.gw = G.W; L.gh = G.H;
+  els.canvas.width = pw; els.canvas.height = ph;
+  els.canvas.style.width = cw + 'px'; els.canvas.style.height = ch + 'px';
+  paintBg();
+}
+
+function star(g, cx, cy, r) {   // ستارهٔ هشت‌پر (دو مربعِ روی هم)
+  g.beginPath();
+  for (let k = 0; k < 2; k++) {
+    for (let i = 0; i < 4; i++) {
+      const a = (Math.PI / 4) * k + i * (Math.PI / 2) + Math.PI / 4;
+      const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    g.closePath();
+  }
+  g.stroke();
+}
+
+function paintBg() {
+  const cs = L.cs, W = G.W, H = G.H, w = W * cs, h = H * cs;
+  const c = document.createElement('canvas');
+  c.width = L.pw; c.height = L.ph;
+  const g = c.getContext('2d');
+  g.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+  const grd = g.createLinearGradient(0, 0, w, h);
+  grd.addColorStop(0, '#14235a'); grd.addColorStop(1, '#0b1638');
+  g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(130,165,255,0.05)';
+  for (let y = 0; y < H; y++) for (let x = y & 1; x < W; x += 2) g.fillRect(x * cs, y * cs, cs, cs);
+  // کاشی‌کاری: ستارهٔ هشت‌پر در هر ۴ خانه و لوزی میانی
+  g.lineJoin = 'round';
+  g.strokeStyle = 'rgba(47,214,192,0.17)'; g.lineWidth = Math.max(1, cs * 0.075);
+  for (let y = 2; y < H; y += 4) for (let x = 2; x < W; x += 4) star(g, x * cs, y * cs, cs * 1.2);
+  g.strokeStyle = 'rgba(245,184,61,0.12)';
+  for (let y = 0; y <= H; y += 4) for (let x = 0; x <= W; x += 4) {
+    g.beginPath();
+    g.moveTo(x * cs, y * cs - cs * 0.45); g.lineTo(x * cs + cs * 0.45, y * cs);
+    g.lineTo(x * cs, y * cs + cs * 0.45); g.lineTo(x * cs - cs * 0.45, y * cs);
+    g.closePath(); g.stroke();
+  }
+  // دیوار: خطرناک است
+  const bw = Math.max(3, cs * 0.34);
+  g.lineWidth = bw; g.strokeStyle = 'rgba(228,69,94,0.92)';
+  g.strokeRect(bw / 2, bw / 2, w - bw, h - bw);
+  const glow = g.createLinearGradient(0, 0, 0, cs * 1.6);
+  glow.addColorStop(0, 'rgba(228,69,94,0.22)'); glow.addColorStop(1, 'rgba(228,69,94,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, w, cs * 1.6);
+  L.bg = c;
+}
+
+/* ═════════════ رسم ═════════════ */
+const widthCache = new Map();
+function textWidth(font, s) {
+  const k = font + '|' + s;
+  let w = widthCache.get(k);
+  if (w === undefined) {
+    ctx.font = font; w = ctx.measureText(s).width;
+    if (widthCache.size > 300) widthCache.clear();
+    widthCache.set(k, w);
+  }
+  return w;
+}
+function rosterOf(id) { return G.roster.get(id) || { name: '؟', color: 0, bot: false }; }
+function shadeOf(id) { return SHADES[rosterOf(id).color % SHADES.length] || SHADES[0]; }
+
+function drawHead(x, y, dx, dy, sh, cs) {
+  const m = Math.hypot(dx, dy) || 1; dx /= m; dy /= m;
+  ctx.fillStyle = sh.dark; ctx.beginPath(); ctx.arc(x, y, cs * 0.6, 0, TAU); ctx.fill();
+  ctx.fillStyle = sh.base; ctx.beginPath(); ctx.arc(x, y, cs * 0.52, 0, TAU); ctx.fill();
+  ctx.fillStyle = sh.light; ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.arc(x - cs * 0.12, y - cs * 0.14, cs * 0.28, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+  const px = -dy, py = dx;
+  for (let s = -1; s <= 1; s += 2) {
+    const ex = x + dx * cs * 0.16 + px * cs * 0.22 * s, ey = y + dy * cs * 0.16 + py * cs * 0.22 * s;
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, cs * 0.15, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#0a1230'; ctx.beginPath(); ctx.arc(ex + dx * cs * 0.05, ey + dy * cs * 0.05, cs * 0.08, 0, TAU); ctx.fill();
+  }
+}
+
+function drawSnake(v, now) {
+  const p = v.vis, n = p.length >> 1, cs = L.cs;
+  if (n < 1) return;
+  const me = v.id === G.id, sh = shadeOf(v.id);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo((p[0] + 0.5) * cs, (p[1] + 0.5) * cs);
+  for (let i = 1; i < n; i++) ctx.lineTo((p[2 * i] + 0.5) * cs, (p[2 * i + 1] + 0.5) * cs);
+  if (n === 1) ctx.lineTo((p[0] + 0.5) * cs + 0.01, (p[1] + 0.5) * cs);
+  if (me) { ctx.strokeStyle = 'rgba(243,239,227,0.42)'; ctx.lineWidth = cs * 1.06; ctx.stroke(); }
+  ctx.strokeStyle = sh.dark; ctx.lineWidth = cs * 0.86; ctx.stroke();
+  ctx.strokeStyle = sh.base; ctx.lineWidth = cs * 0.68; ctx.stroke();
+  ctx.globalAlpha = 0.5; ctx.strokeStyle = sh.light; ctx.lineWidth = cs * 0.18; ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.fillStyle = sh.dark; ctx.globalAlpha = 0.38;
+  for (let i = 2; i < n; i += 2) { ctx.beginPath(); ctx.arc((p[2 * i] + 0.5) * cs, (p[2 * i + 1] + 0.5) * cs, cs * 0.14, 0, TAU); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  drawHead((p[0] + 0.5) * cs, (p[1] + 0.5) * cs, v.dx, v.dy, sh, cs);
+  if (!REDUCE) {
+    const age = (now - v.born) / 900;
+    if (age < 1) {
+      ctx.globalAlpha = 1 - age; ctx.strokeStyle = sh.light; ctx.lineWidth = Math.max(1.5, cs * 0.14);
+      ctx.beginPath(); ctx.arc((p[0] + 0.5) * cs, (p[1] + 0.5) * cs, cs * (0.9 + 2.4 * age), 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+}
+
+function drawLabel(v) {
+  const cs = L.cs, r = rosterOf(v.id);
+  const px = Math.round(clamp(cs * 0.95, 10, 14));
+  const font = '700 ' + px + 'px ' + FONT;
+  const tw = textWidth(font, r.name);
+  const hx = (v.vis[0] + 0.5) * cs;
+  let hy = (v.vis[1] + 0.5) * cs - cs * 0.95;
+  if (hy < px + 2) hy = (v.vis[1] + 0.5) * cs + cs * 1.45;
+  const x = clamp(hx, tw / 2 + 3, L.cw - tw / 2 - 3);
+  ctx.font = font; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(6,10,28,0.88)'; ctx.strokeText(r.name, x, hy);
+  ctx.fillStyle = v.id === G.id ? '#ffd978' : 'rgba(243,239,227,0.95)'; ctx.fillText(r.name, x, hy);
+}
+
+function draw(now, dt) {
+  const cs = L.cs;
+  ctx.setTransform(L.dpr, 0, 0, L.dpr, 0, 0);
+  if (L.bg) ctx.drawImage(L.bg, 0, 0, L.cw, L.ch);
+  else { ctx.fillStyle = '#0f1a40'; ctx.fillRect(0, 0, L.cw, L.ch); }
+
+  // غذا
+  const W = G.W, food = G.food;
+  for (let i = 0; i < food.length; i++) {
+    const c = food[i], x = ((c % W) + 0.5) * cs, y = (((c / W) | 0) + 0.5) * cs, col = FOODS[c % FOODS.length];
+    const r = cs * (REDUCE ? 0.27 : 0.26 + 0.045 * Math.sin(now / 240 + c));
+    ctx.globalAlpha = 0.2; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r * 2, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.arc(x - r * 0.3, y - r * 0.32, r * 0.3, 0, TAU); ctx.fill();
+  }
+
+  // مارها (مارِ خودت آخر، روی بقیه)
+  const arr = [];
+  G.snakes.forEach((v) => { updateVis(v, now); arr.push(v); });
+  arr.sort((a, b) => (a.id === G.id) - (b.id === G.id));
+  for (let i = 0; i < arr.length; i++) drawSnake(arr[i], now);
+
+  // ذرات و حلقه‌ها
+  for (let i = pops.length - 1; i >= 0; i--) {
+    const q = pops[i]; q.t += dt;
+    if (q.t > 0.32) { pops.splice(i, 1); continue; }
+    const k = q.t / 0.32;
+    ctx.globalAlpha = 1 - k; ctx.strokeStyle = q.col; ctx.lineWidth = Math.max(1.5, cs * 0.12);
+    ctx.beginPath(); ctx.arc(q.x * cs, q.y * cs, cs * (0.3 + 0.9 * k), 0, TAU); ctx.stroke();
+  }
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const q = parts[i]; q.life += dt;
+    if (q.life >= q.max) { parts.splice(i, 1); continue; }
+    q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 0.97; q.vy *= 0.97;
+    ctx.globalAlpha = 1 - q.life / q.max; ctx.fillStyle = q.col;
+    ctx.beginPath(); ctx.arc(q.x * cs, q.y * cs, q.size * cs, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  for (let i = 0; i < arr.length; i++) drawLabel(arr[i]);
+}
+
+let lastT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, Math.max(0, (now - lastT) / 1000));
+  lastT = now;
+  try { draw(now, dt); } catch (e) { /* یک فریم خراب نباید بازی را متوقف کند */ }
+}
+
+/* ═════════════ پنل امتیاز ═════════════ */
+let lbSig = '';
+function updateHud() {
+  const arr = [];
+  G.snakes.forEach((v, id) => arr.push({ id, score: v.score, len: v.target.length >> 1 }));
+  arr.sort((a, b) => b.score - a.score || a.id - b.id);
+  const mine = G.snakes.get(G.id);
+  const myIdx = arr.findIndex((r) => r.id === G.id);
+
+  els.score.textContent = mine ? fa(mine.score) : (G.phase === 'dead' && G.last ? fa(G.last.score) : '۰');
+  els.len.textContent = mine ? fa(mine.target.length >> 1) : '۰';
+  els.rank.textContent = myIdx >= 0 ? fa(myIdx + 1) + '/' + fa(arr.length) : '–';
+  els.online.textContent = 'آنلاین: ' + fa(G.online);
+  els.ping.textContent = G.ping ? 'پینگ: ' + fa(Math.round(G.ping)) : 'پینگ: –';
+
+  const top = arr.slice(0, 8);
+  if (myIdx >= 8) top.push(arr[myIdx]);
+  const sig = top.map((r) => r.id + ':' + r.score + ':' + rosterOf(r.id).name).join('|') + '#' + G.id;
+  if (sig === lbSig) return;
+  lbSig = sig;
+  const frag = document.createDocumentFragment();
+  top.forEach((r) => {
+    const info = rosterOf(r.id), rank = arr.indexOf(r) + 1;
+    const li = document.createElement('li');
+    if (r.id === G.id) li.className = 'me';
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = fa(rank);
+    const dot = document.createElement('i'); dot.className = 'dot'; dot.style.background = SHADES[info.color % SHADES.length].base;
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = info.name;
+    const sc = document.createElement('b'); sc.className = 'sc'; sc.textContent = fa(r.score);
+    li.append(rk, dot, nm, sc);
+    frag.appendChild(li);
+  });
+  els.lb.textContent = '';
+  els.lb.appendChild(frag);
+}
+
+/* ═════════════ شروع ═════════════ */
+(function boot() {
+  els.name.value = store.get('snake.name') || '';
+  const saved = parseInt(store.get('snake.color'), 10);
+  G.colorIdx = saved >= 0 && saved < PALETTE.length ? saved : Math.floor(Math.random() * PALETTE.length);
+  buildSwatches();
+  renderMute();
+  layout();
+  window.addEventListener('resize', layout);
+  window.addEventListener('orientationchange', () => setTimeout(layout, 120));
+  if (window.ResizeObserver) new ResizeObserver(layout).observe(els.stage);
+  setInterval(updateHud, 220);
+  requestAnimationFrame(frame);
+  connect();
+})();
+
+})();
+</script>
+</body>
+</html>

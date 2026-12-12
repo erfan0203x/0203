@@ -1,0 +1,13 @@
+{
+  "name": "snake-multiplayer",
+  "version": "1.0.0",
+  "description": "مار آنلاین — بازی چندنفرهٔ مار با Node.js (بدون وابستگی)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=14"
+  },
+  "license": "MIT"
+}
