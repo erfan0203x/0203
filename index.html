@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fa"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Voxel Survival</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+body{margin:0;overflow:hidden;background:#8fc7e8;font-family:Vazirmatn,Tahoma,sans-serif;color:#fff}
+canvas{display:block;image-rendering:pixelated}
+.hud{position:fixed;pointer-events:none;text-shadow:1px 1px #000}
+#hp{left:10px;top:10px;width:170px;height:14px;background:#0009;border:2px solid #000}
+#hpb{height:100%;background:#d9433b;width:100%}
+#co{left:10px;top:32px;font-size:15px}
+#cr{left:50%;top:50%;width:12px;height:12px;margin:-6px;border:2px solid #fff9;border-radius:50%}
+#tt{left:50%;top:64px;transform:translateX(-50%);text-align:center;font-size:15px}
+#fl{position:fixed;inset:0;background:#f00;opacity:0;pointer-events:none;transition:opacity .3s}
+#hb{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);display:flex;gap:4px;max-width:96vw;overflow:hidden}
+.sl{min-width:44px;height:44px;background:#1b222ccc;border:3px solid #3b4656;display:flex;align-items:center;justify-content:center;font-size:22px;position:relative;touch-action:manipulation}
+.sl.on{border-color:#f2b134}
+.sl b{position:absolute;right:2px;bottom:-1px;font-size:11px}
+#tb{position:fixed;top:8px;right:8px;display:flex;gap:4px}
+.pn{position:fixed;inset:5%;background:#1b222cf2;border:3px solid #3b4656;display:none;padding:12px;overflow:auto;direction:rtl;z-index:5}
+.pn,.pn *{touch-action:pan-y}
+.pn h3{margin:0 0 8px;font-size:18px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.it{background:#0005;border:2px solid #3b4656;padding:4px;text-align:center;font-size:12px}
+.it i{font-style:normal;font-size:26px;display:block}
+.rw{display:flex;align-items:center;gap:6px;background:#0004;border:2px solid #333d4b;padding:6px;margin:4px 0;font-size:13px}
+.rw span{flex:1}
+button{background:#3f8f5a;color:#fff;border:2px solid #000;padding:6px 10px;font:inherit;cursor:pointer;touch-action:manipulation}
+#jo{position:fixed;left:20px;bottom:20px;width:120px;height:120px;border-radius:50%;background:#fff3}
+#jk{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:#fffa}
+.mb{position:fixed;width:60px;height:60px;border-radius:50%;background:#000a;border:2px solid #fff6;font-size:24px;align-items:center;justify-content:center}
+.mob{display:none}.m .mob{display:flex}
+.sl u{position:absolute;left:3px;top:0;font-size:10px;text-decoration:none;opacity:.8}
+#mn{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b1a2ab8;z-index:9;text-align:center}
+#mn h1{margin:0;font-size:clamp(34px,9vw,72px);letter-spacing:.06em;color:#f2b134;text-shadow:4px 4px 0 #7a4a00,8px 8px 0 #0006}
+#mn p{margin:0 0 10px;opacity:.9}
+#mn button{width:min(86vw,360px);padding:16px;font-size:18px;border:3px solid #0b1a2a;background:#3f8f5a;box-shadow:inset 0 -5px #2c6b42}
+#mn button.o{background:#c98a1b;box-shadow:inset 0 -5px #8f5f0c}
+</style></head><body>
+<div id=mn><h1>VOXEL SURVIVAL</h1><p>بقا در دنیای وکسلی</p><button onclick="sp()">🧍 تک‌نفره (بدون سرور)</button><button class=o onclick="mp()">🌍 چندنفره (آنلاین)</button></div>
+<div id=hp class=hud><div id=hpb></div></div><div id=co class=hud></div><div id=cr class=hud></div><div id=tt class=hud></div><div id=fl></div>
+<div id=hb></div>
+<div id=tb><button onclick="pn('pi')">🎒</button><button onclick="pn('pc')">⚒️</button><button onclick="pn('ps')">🛒</button><button onclick="send({t:'u'})">🍖</button><button onclick="pn('pg')">⚙️</button></div>
+<div class=pn id=pi><button onclick="pn('pi')">✖</button><h3>🎒 اینونتوری</h3><div class=g id=gi></div></div>
+<div class=pn id=pc><button onclick="pn('pc')">✖</button><h3>⚒️ ساخت و ساز</h3><div id=ct></div><div id=gc></div></div>
+<div class=pn id=ps><button onclick="pn('ps')">✖</button><h3>🛒 فروشگاه</h3><div id=gs></div></div>
+<div class=pn id=pg><button onclick="pn('pg')">✖</button><h3>⚙️ تنظیمات</h3>
+گرافیک: <select onchange="Q=+this.value;aq()"><option value=0>کم<option value=1 selected>متوسط<option value=2>زیاد</select><br><br>
+حساسیت: <input type=range min=1 max=10 value=5 oninput="sens=this.value/2000">
+<p style="font-size:13px;line-height:1.9">PC: WASD حرکت · ماوس نگاه · کلیک حمله · Space پرش · Shift دویدن · 1-9 انتخاب سلاح · I اینونتوری · C ساخت · B فروشگاه · E خوردن گوشت<br>موبایل: جوی‌استیک چپ حرکت · کشیدن روی صفحه نگاه · دکمه‌های گرد حمله و پرش</p></div>
+<div class=mob id=jo style="touch-action:none"><div id=jk></div></div>
+<div class="mob mb" id=ba style="right:20px;bottom:90px">⚔️</div><div class="mob mb" id=bj style="right:92px;bottom:24px">⬆️</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="game.js"></script>
+<script>
+const $=i=>document.getElementById(i),MB=matchMedia('(pointer:coarse)').matches;if(MB)document.body.classList.add('m');
+const IN={wood:['چوب','🪵'],stone:['سنگ','🪨'],rawiron:['آهن خام','🟫'],sulfur:['سولفور خام','🟨'],iron:['آهن','⬜'],gunpowder:['گان پودر','⬛'],meat:['گوشت','🥩'],bone:['استخوان','🦴'],leather:['چرم','🟤'],coin:['سکه','🪙'],
+ stick:['چوب‌دستی','🏑'],axe:['تبر','🪓'],pick:['کلنگ','⛏️'],sword:['شمشیر','🗡️'],bow:['تیر و کمان','🏹'],pistol:['کلت','🔫'],magnum:['مگنوم','🔫'],smg:['اس ام جی','🔫'],ak:['ای کی ۴۷','🔫'],m4:['ام ۴','🔫'],furnace:['کوره','🔥'],arrow:['تیر','➶'],bullet:['گلوله','•'],mag:['خشاب','▮']};
+const EQL=['stick','axe','pick','sword','bow','pistol','magnum','smg','ak','m4'],AM={bow:'arrow',pistol:'bullet',magnum:'bullet',smg:'mag',ak:'mag',m4:'mag'},
+ CD={stick:.5,axe:.6,pick:.6,sword:.45,bow:.9,pistol:.3,magnum:.7,smg:.09,ak:.11,m4:.09},CAT=['ابزار','سلاح','مهمات','کوره'],QS=[{pr:.35,vd:60},{pr:.6,vd:100},{pr:1,vd:160}];
+let inv={},eq='stick',he='',hp=100,RC={},SH={sell:{},buy:{}},ws,id=0,nodes=[],ents={},cat=CAT[0],open=null,Q=1,sens=.0025,ready=0,cy=0,jx=0,jy=0,atk=false,jmp=false;
+const me={x:0,y:0,z:0,vy:0,yaw:0,pit:0},keys={};
+// ---- three ----
+const R=new THREE.WebGLRenderer({antialias:false});document.body.appendChild(R.domElement);
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(75,1,.1,300);C.rotation.order='YXZ';S.add(C);
+{const k=document.createElement('canvas');k.width=2;k.height=256;const x=k.getContext('2d'),q=x.createLinearGradient(0,0,0,256);q.addColorStop(0,'#2f6fd0');q.addColorStop(.55,'#8ec5ee');q.addColorStop(1,'#d6ebfa');x.fillStyle=q;x.fillRect(0,0,2,256);S.background=new THREE.CanvasTexture(k)}
+S.fog=new THREE.Fog(0xcfe6f7,30,100);
+S.add(new THREE.HemisphereLight(0xffffff,0x556655,.95));const dl=new THREE.DirectionalLight(0xffffff,.55);dl.position.set(50,100,30);S.add(dl);
+function aq(){const q=QS[Q];R.setPixelRatio(q.pr*Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;S.fog.near=q.vd*.3;S.fog.far=q.vd;C.far=q.vd+20;C.updateProjectionMatrix()}
+aq();addEventListener('resize',aq);
+
+const BG=new THREE.BoxGeometry(1,1,1),MC={},mat=c=>MC[c]||(MC[c]=new THREE.MeshLambertMaterial({color:c}));
+const gh=Game.gh,tcs=[];
+{const far=new THREE.Mesh(new THREE.PlaneGeometry(800,800),mat('#3b6b38'));far.rotation.x=-Math.PI/2;far.position.y=-1.02;S.add(far);
+ const tm=new THREE.MeshLambertMaterial(),d=new THREE.Object3D(),c=new THREE.Color();
+ for(let a=0;a<15;a++)for(let b=0;b<15;b++){const im=new THREE.InstancedMesh(BG,tm,256);let n=0;
+  for(let i=0;i<16;i++)for(let j=0;j<16;j++){const x=a*16+i-119.5,z=b*16+j-119.5,hh=gh(x,z);d.position.set(x,hh-.5,z);d.updateMatrix();im.setMatrixAt(n,d.matrix);
+   c.set(hh>=8?'#e9eef2':hh>=6?'#8c8c90':hh<=0?'#cbb87b':(a+b+i+j)%7?'#4f9d3f':'#5aa844').offsetHSL(0,0,Math.random()*.08-.04);im.setColorAt(n++,c)}
+  im.frustumCulled=false;im.userData={x:a*16-112,z:b*16-112};S.add(im);tcs.push(im)}}
+const LG=new THREE.BoxGeometry(1,1,1).translate(0,-.5,0);
+function vox(ps){const o=new THREE.Group();for(const[w,h,d,x,y,z,c,l]of ps){const m=new THREE.Mesh(l?LG:BG,mat(c));m.scale.set(w,h,d);m.position.set(x,l?y+h/2:y,z);if(l)m.userData.l=l;o.add(m)}return o}
+const NM=[
+ ()=>vox([[.9,3.5,.9,0,1.75,0,'#6b4a2b'],[3.2,2.6,3.2,0,4.4,0,'#2e7d32'],[2,1.5,2,0,6.2,0,'#388e3c']]),
+ ()=>vox([[2.4,1.8,2.2,0,.9,0,'#8a8a8a'],[1.4,1.2,1.4,.4,2,0,'#9a9a9a']]),
+ ()=>vox([[2.2,1.8,2.2,0,.9,0,'#62666d'],[.5,.5,.5,1.1,1.1,.3,'#d9822b'],[.5,.5,.5,-.6,1.5,1.1,'#d9822b'],[.4,.4,.4,.3,1.9,-.9,'#e8c22a']]),
+ ()=>vox([[.1,.1,.9,0,.08,0,'#7a5230']]),
+ ()=>vox([[.35,.25,.35,0,.12,0,'#aaa']])];
+const MD={
+ wolf:()=>vox([[.6,.6,1.2,0,.8,0,'#7d7d82'],[.5,.5,.5,0,1,-.8,'#8f8f94'],[.26,.22,.3,0,.92,-1.14,'#444'],[.12,.16,.1,-.15,1.32,-.78,'#666'],[.12,.16,.1,.15,1.32,-.78,'#666'],[.18,.18,.7,0,1,.95,'#6a6a70'],[.08,.08,.05,-.12,1.07,-1.05,'#f5d000'],[.08,.08,.05,.12,1.07,-1.05,'#f5d000'],
+  [.17,.5,.17,-.2,.25,-.45,'#6a6a70',1],[.17,.5,.17,.2,.25,-.45,'#6a6a70',-1],[.17,.5,.17,-.2,.25,.45,'#6a6a70',-1],[.17,.5,.17,.2,.25,.45,'#6a6a70',1]]),
+ bear:()=>vox([[1.2,1.1,1.9,0,1.05,0,'#5a3a1e'],[.8,.8,.8,0,1.4,-1.2,'#6b4423'],[.4,.3,.4,0,1.25,-1.65,'#caa77a'],[.12,.1,.05,0,1.35,-1.88,'#111'],[.2,.2,.15,-.3,1.9,-1.1,'#4a2f18'],[.2,.2,.15,.3,1.9,-1.1,'#4a2f18'],[.1,.1,.05,-.2,1.5,-1.62,'#000'],[.1,.1,.05,.2,1.5,-1.62,'#000'],
+  [.4,.5,.4,-.4,.25,-.6,'#4a2f18',1],[.4,.5,.4,.4,.25,-.6,'#4a2f18',-1],[.4,.5,.4,-.4,.25,.6,'#4a2f18',-1],[.4,.5,.4,.4,.25,.6,'#4a2f18',1]]),
+ bird:()=>vox([[.35,.3,.55,0,.35,0,'#b5382e'],[.22,.22,.22,0,.55,-.3,'#7a1f1a'],[.1,.08,.18,0,.52,-.48,'#f0a020'],[.7,.05,.35,0,.42,.05,'#9c2a22'],[.2,.05,.3,0,.42,.4,'#7a1f1a'],[.05,.2,.05,-.08,.1,0,'#e0a020',1],[.05,.2,.05,.08,.1,0,'#e0a020',-1]]),
+ raider:()=>vox([[.7,.9,.4,0,1.2,0,'#8b2e2e'],[.5,.5,.5,0,1.95,0,'#d9a98a'],[.55,.2,.55,0,2.25,0,'#222'],[.3,.75,.3,-.18,.375,0,'#2f3350',1],[.3,.75,.3,.18,.375,0,'#2f3350',-1],[.22,.8,.22,-.5,1.2,0,'#8b2e2e',-1],[.22,.8,.22,.5,1.2,0,'#8b2e2e',1]]),
+ player:()=>vox([[.7,.9,.4,0,1.2,0,'#3a6ea5'],[.5,.5,.5,0,1.95,0,'#e0b090'],[.55,.2,.55,0,2.25,0,'#5a3a1e'],[.3,.75,.3,-.18,.375,0,'#2b2b55',1],[.3,.75,.3,.18,.375,0,'#2b2b55',-1],[.22,.8,.22,-.5,1.2,0,'#3a6ea5',-1],[.22,.8,.22,.5,1.2,0,'#3a6ea5',1]])};
+const cls=[];for(let i=0;i<18;i++){const c=vox([[10,2,6,0,0,0,'#fff'],[6,2,4,3,1.6,1,'#fff'],[5,1.6,5,-3,1.2,-1,'#f4f8fb']]);c.position.set((Math.random()-.5)*300,45+Math.random()*10,(Math.random()-.5)*300);S.add(c);cls.push(c)}
+const HI={stick:[[.06,.06,.8,0,0,0,'#7a5230']],axe:[[.06,.06,.8,0,0,0,'#7a5230'],[.4,.25,.08,0,.1,-.4,'#aaa']],pick:[[.06,.06,.8,0,0,0,'#7a5230'],[.6,.08,.08,0,.1,-.4,'#aaa']],
+ sword:[[.05,.05,.25,0,0,.2,'#7a5230'],[.07,.04,.8,0,0,-.4,'#ddd']],bow:[[.05,.9,.05,0,0,0,'#7a5230'],[.01,.9,.01,0,0,.1,'#fff']],
+ pistol:[[.08,.12,.35,0,0,0,'#222'],[.07,.2,.08,0,-.12,.1,'#222']],magnum:[[.09,.14,.5,0,0,0,'#555'],[.08,.22,.09,0,-.14,.15,'#432']],
+ smg:[[.1,.14,.6,0,0,0,'#222'],[.07,.3,.1,0,-.2,.05,'#222']],ak:[[.08,.12,1,0,0,-.2,'#3a2a1a'],[.07,.1,.5,0,.02,-.5,'#222'],[.07,.3,.1,0,-.2,-.1,'#222']],
+ m4:[[.08,.12,1,0,0,-.2,'#222'],[.07,.1,.5,0,.02,-.5,'#111'],[.07,.3,.1,0,-.2,-.1,'#111']]};
+const held=new THREE.Group(),hg=new THREE.Group(),mf=new THREE.Mesh(BG,new THREE.MeshBasicMaterial({color:0xffe066}));held.position.set(.4,-.35,-.7);mf.scale.set(.14,.14,.14);mf.position.set(0,.02,-1.05);mf.visible=false;held.add(hg,mf);C.add(held);
+function bh(){while(hg.children.length)hg.remove(hg.children[0]);hg.add(vox(HI[eq]||HI.stick))}bh();
+// ---- ui ----
+function say(m){const e=$('tt');e.textContent=m;clearTimeout(say.t);say.t=setTimeout(()=>e.textContent='',2500)}
+const nm=k=>IN[k]?IN[k][1]+' '+IN[k][0]:k;
+function ui(){$('hpb').style.width=hp+'%';$('co').textContent='🪙 '+(inv.coin||0)+'   ❤ '+hp;
+ $('hb').innerHTML=EQL.filter(k=>inv[k]>0).map((k,i)=>`<div class="sl${k==eq?' on':''}" onpointerdown="se('${k}')"><u>${i+1}</u>${IN[k][1]}${AM[k]?`<b>${inv[AM[k]]||0}</b>`:''}</div>`).join('');
+ if(eq!==he){he=eq;bh()}if(open==='pi')rInv();if(open==='pc')rCr();if(open==='ps')rSh()}
+function rInv(){const a=Object.keys(inv).filter(k=>inv[k]>0&&IN[k]);$('gi').innerHTML=a.map(k=>`<div class=it><i>${IN[k][1]}</i>${IN[k][0]}<br><b>${inv[k]}</b></div>`).join('')+'<div class=it style="opacity:.3"><i>▫</i>&nbsp;<br>&nbsp;</div>'.repeat(Math.max(0,27-a.length))}
+function rCr(){$('ct').innerHTML=CAT.map(c=>`<button style="margin:0 0 6px 4px;${c==cat?'background:#c98a1b':''}" onclick="cat='${c}';rCr()">${c}</button>`).join('');
+ $('gc').innerHTML=Object.entries(RC).filter(([k,r])=>r.c==cat).map(([k,r])=>`<div class=rw><span>${nm(k)}<br><small>${Object.entries(r.i).map(([a,n])=>`<b style="color:${(inv[a]||0)>=n?'#9f9':'#f99'}">${IN[a][1]}${n}</b>`).join(' ')}${r.need?' · نیاز به 🔥':''}</small></span>${[1,10,999].map(n=>`<button onclick="cr('${k}',${n})">${n>99?'Max':'×'+n}</button>`).join('')}</div>`).join('')}
+function rSh(){const row=(k,i,p)=>`<div class=rw><span>${nm(i)}<br><small>🪙 ${p}</small></span>${[1,10,999].map(n=>`<button onclick="sh('${k}','${i}',${n})">${n>99?'Max':'×'+n}</button>`).join('')}</div>`;
+ $('gs').innerHTML='<h4>فروش</h4>'+Object.entries(SH.sell).map(([i,p])=>row('sell',i,p)).join('')+'<h4>خرید</h4>'+Object.entries(SH.buy).map(([i,p])=>row('buy',i,p)).join('')}
+function pn(k){if(open)$(open).style.display='none';const same=open===k;open=same?null:k;if(open){$(open).style.display='block';document.exitPointerLock&&document.exitPointerLock();ui()}}
+let send=o=>ws&&ws.readyState==1&&ws.send(JSON.stringify(o));const se=k=>send({t:'e',i:k}),cr=(r,n)=>send({t:'c',r,n}),sh=(k,i,n)=>send({t:'b',k,i,n});
+// ---- network ----
+function snap(m){const seen={};
+ for(const[i,x,y,z,r]of m.p){if(i===id)continue;const k='p'+i;seen[k]=1;let o=ents[k];if(!o){o=ents[k]=MD.player();o.position.set(x,y,z);o.rotation.y=r;S.add(o)}o.tx=[x,y,z,r]}
+ for(const[i,kd,x,z,r]of m.m){const k='m'+i;seen[k]=1;let o=ents[k];if(!o){o=ents[k]=MD[kd]();o.position.set(x,gh(x,z),z);o.rotation.y=r;S.add(o)}o.tx=[x,gh(x,z),z,r]}
+ for(const k in ents)if(!seen[k]){S.remove(ents[k]);delete ents[k]}}
+const H={
+ w(m){id=m.id;RC=m.rc;SH=m.sh;me.x=m.x;me.y=cy=m.y;me.z=m.z;nodes=m.n.map(([t,x,z,a],i)=>{const o=NM[t]();o.position.set(x,gh(x,z),z);o.rotation.y=i;S.add(o);return{t,x,z,o,h:a}});ready=1;say('به بازی خوش اومدی! دور و برت چوب و سنگ جمع کن 🪵🪨')},
+ i(m){if(m.hp<hp){$('fl').style.opacity=.4;setTimeout(()=>$('fl').style.opacity=0,150)}inv=m.inv;eq=m.eq;hp=m.hp;ui()},
+ n(m){const n=nodes[m.i];if(n)n.h=m.h},s:snap,r(m){me.x=m.x;me.y=m.y;me.z=m.z},x(m){say(m.m)}};
+function conn(){say('در حال اتصال...');ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host);
+ ws.onmessage=e=>{const m=JSON.parse(e.data);H[m.t]&&H[m.t](m)};
+ ws.onclose=()=>{say('اتصال قطع شد، تلاش دوباره...');setTimeout(()=>location.reload(),3000)}}
+// ---- input ----
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyI')pn('pi');if(e.code=='KeyC')pn('pc');if(e.code=='KeyB')pn('ps');if(e.code=='KeyE')send({t:'u'});
+ if(/^Digit[1-9]$/.test(e.code)){const o=EQL.filter(k=>inv[k]>0)[+e.code[5]-1];o&&se(o)}});
+addEventListener('keyup',e=>keys[e.code]=0);
+document.addEventListener('mousemove',e=>{if(document.pointerLockElement){me.yaw-=e.movementX*sens;me.pit=Math.max(-1.5,Math.min(1.5,me.pit-e.movementY*sens))}});
+R.domElement.addEventListener('mousedown',e=>{if(MB)return;if(!document.pointerLockElement&&!open){R.domElement.requestPointerLock();return}atk=true});
+addEventListener('mouseup',()=>{if(!MB)atk=false});
+const tl={};
+R.domElement.addEventListener('touchstart',e=>{for(const t of e.changedTouches)tl[t.identifier]=[t.clientX,t.clientY]},{passive:true});
+R.domElement.addEventListener('touchmove',e=>{for(const t of e.changedTouches){const o=tl[t.identifier];if(!o)continue;me.yaw-=(t.clientX-o[0])*sens*1.6;me.pit=Math.max(-1.5,Math.min(1.5,me.pit-(t.clientY-o[1])*sens*1.6));o[0]=t.clientX;o[1]=t.clientY}},{passive:true});
+R.domElement.addEventListener('touchend',e=>{for(const t of e.changedTouches)delete tl[t.identifier]},{passive:true});
+const jo=$('jo'),jk=$('jk');let jt=null;
+const jm=t=>{const r=jo.getBoundingClientRect();let x=t.clientX-r.left-60,y=t.clientY-r.top-60;const l=Math.hypot(x,y);if(l>45){x*=45/l;y*=45/l}jx=x/45;jy=y/45;jk.style.transform=`translate(${x}px,${y}px)`};
+jo.addEventListener('touchstart',e=>{jt=e.changedTouches[0].identifier;jm(e.changedTouches[0]);e.preventDefault()});
+jo.addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(t.identifier==jt)jm(t);e.preventDefault()});
+jo.addEventListener('touchend',()=>{jt=null;jx=jy=0;jk.style.transform=''});
+const hold=(b,on,off)=>{const el=$(b);el.addEventListener('touchstart',e=>{on();e.preventDefault()});el.addEventListener('touchend',e=>{off();e.preventDefault()})};
+hold('ba',()=>atk=true,()=>atk=false);hold('bj',()=>jmp=true,()=>jmp=false);
+// ---- loop ----
+let last=performance.now(),ls=0,la=0,sw=0,lx=1e9,lz=1e9,lm=0,lr=0;
+(function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-last)/1000);last=t;
+ if(ready){
+  let f=(keys.KeyW?1:0)-(keys.KeyS?1:0)-jy,s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+jx;if(open)f=s=0;
+  const l=Math.hypot(f,s);if(l>1){f/=l;s/=l}
+  const sp=keys.ShiftLeft||jx*jx+jy*jy>.8?9:6,sn=Math.sin(me.yaw),cs=Math.cos(me.yaw);
+  let nx=me.x+(-sn*f+cs*s)*sp*dt,nz=me.z+(-cs*f-sn*s)*sp*dt;
+  for(const n of nodes)if(n.h>0&&n.t<3){const dx=nx-n.x,dz=nz-n.z,r=n.t?1.7:1.1,d=Math.hypot(dx,dz);if(d<r){nx=n.x+dx/(d||1)*r;nz=n.z+dz/(d||1)*r}}
+  me.x=Math.max(-118,Math.min(118,nx));me.z=Math.max(-118,Math.min(118,nz));
+  const gy=gh(me.x,me.z);if((keys.Space||jmp)&&me.y<=gy+.01)me.vy=8;me.vy-=22*dt;me.y+=me.vy*dt;if(me.y<gy){me.y=gy;me.vy=0}
+  cy+=(me.y-cy)*Math.min(1,dt*16);C.position.set(me.x,cy+1.6,me.z);C.rotation.set(me.pit,me.yaw,0);
+  if(atk&&!open&&t-la>(CD[eq]||.5)*1000){la=t;sw=1;send({t:'a',r:+me.yaw.toFixed(3),p:+me.pit.toFixed(3)})}
+  sw=Math.max(0,sw-dt*5);const gn=AM[eq]&&eq!=='bow';held.rotation.x=-sw*(gn?.12:.9);held.position.z=-.7+sw*(gn?.12:-.12);mf.visible=!!gn&&sw>.6;
+  if(t-ls>85){ls=t;if(Math.abs(me.x-lx)+Math.abs(me.z-lz)>.01||Math.abs(me.yaw-lr)>.1||t-lm>1000||me.y>gy+.01){lx=me.x;lz=me.z;lr=me.yaw;lm=t;send({t:'m',x:+me.x.toFixed(2),y:+me.y.toFixed(2),z:+me.z.toFixed(2),r:+me.yaw.toFixed(2)})}}
+  const k=Math.min(1,dt*10);
+  for(const q in ents){const o=ents[q],a=o.tx,sd=Math.min(10,Math.hypot(a[0]-o.position.x,a[2]-o.position.z)*10),u=o.userData;u.ph=(u.ph||0)+sd*dt*1.6;const am=Math.min(.8,sd*.15);for(const c of o.children)if(c.userData.l)c.rotation.x=Math.sin(u.ph)*am*c.userData.l;o.position.x+=(a[0]-o.position.x)*k;o.position.y+=(a[1]-o.position.y)*k;o.position.z+=(a[2]-o.position.z)*k;let d=a[3]-o.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));o.rotation.y+=d*k}
+  const v2=QS[Q].vd*QS[Q].vd;for(const n of nodes){const dx=n.x-me.x,dz=n.z-me.z;n.o.visible=n.h>0&&dx*dx+dz*dz<v2}
+ }
+ for(const c of cls){c.position.x+=dt*1.5;if(c.position.x>160)c.position.x=-160}
+ const vd=QS[Q].vd+14,px=ready?me.x:0,pz=ready?me.z:0;for(const im of tcs){const dx=im.userData.x-px,dz=im.userData.z-pz;im.visible=dx*dx+dz*dz<vd*vd}
+ if(!ready){C.position.set(Math.cos(t/9000)*45,24,Math.sin(t/9000)*45);C.lookAt(0,3,0)}
+ R.render(S,C)})(performance.now());
+function go(){$('mn').style.display='none'}
+function sp(){go();const W=Game.createWorld(Date.now()%2147483646+1),f={readyState:1,bufferedAmount:0,terminate(){},send:d=>setTimeout(()=>{const m=JSON.parse(d);H[m.t]&&H[m.t](m)},0)},j=W.join(f);
+ setInterval(()=>{try{W.tick()}catch(e){console.error(e)}},100);send=o=>{try{j.msg(JSON.stringify(o))}catch(e){console.error(e)}}}
+function mp(){go();conn()}
+</script></body></html>
